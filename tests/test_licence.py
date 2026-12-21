@@ -1,6 +1,6 @@
 import unittest
 
-from sbomdiff.compare import compare, licence_escalations
+from sbomdiff.compare import Change, compare, licence_escalations
 from sbomdiff.parse import Component, Sbom
 
 
@@ -38,6 +38,17 @@ class LicenceEscalationTests(unittest.TestCase):
         before = sbom("a.json", [component("y", "1.0", licenses=("GPL-3.0",))])
         after = sbom("b.json", [component("y", "2.0", licenses=("GPL-3.0",))])
         self.assertEqual(licence_escalations(compare(before, after)), [])
+
+
+class CountTests(unittest.TestCase):
+    def test_unchanged_excludes_touched_components(self):
+        before = sbom("a.json", [component("a"), component("b"), component("c")])
+        after = sbom("b.json", [component("a"), component("b", "2.0"), component("d")])
+        result = compare(before, after)
+        self.assertEqual(result.unchanged, 1)
+        self.assertEqual(len(result.of(Change.VERSION)), 1)
+        self.assertEqual(len(result.of(Change.ADDED)), 1)
+        self.assertEqual(len(result.of(Change.REMOVED)), 1)
 
 
 if __name__ == "__main__":
